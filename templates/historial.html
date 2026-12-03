@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="card">
+  <div class="toolbar">
+    <div>
+      <h2 style="margin:0 0 0.25rem 0;">Historial de Operaciones</h2>
+      <span style="color:var(--muted); font-size:0.88rem;">Auditoría y trazabilidad de ejecuciones</span>
+    </div>
+    <a class="btn secundarío"
+       href="/historial.csv?equipo={{ filtro_equipo or '' }}&resultado={{ filtro_resultado or '' }}">
+       Exportar CSV
+    </a>
+  </div>
+
+  <form method="get" action="/historial" class="toolbar">
+    <div class="grupo">
+      <select name="equipo" onchange="this.form.submit()">
+        <option value="">Todos los equipos</option>
+        {% for eq in equipos %}
+          <option value="{{ eq }}" {{ 'selected' if eq == filtro_equipo else '' }}>{{ eq }}</option>
+        {% endfor %}
+      </select>
+
+      <select name="resultado" onchange="this.form.submit()">
+        <option value="">Todos los resultados</option>
+        <option value="ok" {{ 'selected' if filtro_resultado == 'ok' else '' }}>OK</option>
+        <option value="advertencia" {{ 'selected' if filtro_resultado == 'advertencia' else '' }}>Advertencia</option>
+        <option value="error" {{ 'selected' if filtro_resultado == 'error' else '' }}>Error</option>
+      </select>
+
+      {% if filtro_equipo or filtro_resultado %}
+        <a href="/historial" style="font-size:0.85rem; color:var(--primary);">Limpiar filtros</a>
+      {% endif %}
+    </div>
+    <span style="color:var(--muted); font-size:0.85rem;">{{ registros|length }} registro(s)</span>
+  </form>
+
+  <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Equipo</th>
+          <th>Operación</th>
+          <th>Resultado</th>
+          <th>Versión</th>
+          <th>Detalle</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in registros %}
+        <tr>
+          <td class="mono">{{ r.fecha }}</td>
+          <td class="mono"><strong>{{ r.equipo }}</strong></td>
+          <td>{{ r.operacion }}</td>
+          <td>
+            {% if r.resultado == 'ok' %}
+              <span class="badge b-ok">ok</span>
+            {% elif r.resultado == 'advertencia' %}
+              <span class="badge b-warn">advertencia</span>
+            {% else %}
+              <span class="badge b-err">{{ r.resultado }}</span>
+            {% endif %}
+          </td>
+          <td class="mono">
+            {% if r.version_antes or r.version_despues %}
+              {{ r.version_antes or '?' }} &rarr; {{ r.version_despues or '?' }}
+            {% else %}
+              —
+            {% endif %}
+          </td>
+          <td>{{ r.detalle }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" style="text-align:center; color:var(--muted); padding:1.5rem;">
+            No hay registros que coincidan con los filtros seleccionados.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

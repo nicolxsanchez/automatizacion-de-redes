@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="card">
+  <div class="toolbar">
+    <div>
+      <h2 style="margin:0 0 0.25rem 0;">Inventario de Red</h2>
+    </div>
+    <div class="grupo">
+      <button id="btn-revisar" onclick="lanzar('/api/revisar')" aria-label="Refrescar tabla" title="Refrescar tabla"><span aria-hidden="true">↻</span></button>
+    </div>
+  </div>
+
+  <div id="barra-tarea" class="estado-barra" style="display:none;">
+    <span id="tarea-msg">Listo</span>
+    <span id="tarea-prog" class="mono"></span>
+  </div>
+
+  <div class="toolbar">
+    <div class="grupo">
+      <input type="text" id="filtro-texto" placeholder="Buscar IP, hostname o modelo…" oninput="renderizar()">
+      <select id="filtro-estado" onchange="renderizar()">
+        <option value="">Todos los estados</option>
+        <option value="actualizar">Requiere actualización</option>
+        <option value="al día">Al día</option>
+        <option value="error">Error</option>
+        <option value="sin consultar">Sin consultar</option>
+      </select>
+    </div>
+    <span id="contador" style="color:var(--muted); font-size:0.85rem;">0 equipos</span>
+  </div>
+
+  <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>IP</th>
+          <th>Hostname / Desc.</th>
+          <th>Modelo</th>
+          <th>Versión Actual</th>
+          <th>Objetivo</th>
+          <th>Espacio Flash</th>
+          <th>Estado</th>
+        </tr>
+      </thead>
+      <tbody id="tabla-equipos"></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let datosEquipos = [];
+
+  function badgeEstado(estado, detalle) {
+    const mapa = {
+      "al día": "b-ok",
+      "actualizar": "b-warn",
+      "error": "b-err",
+      "modelo no soportado": "b-err"
+    };
+    const cls = mapa[estado] || "b-neutral";
+    const title = detalle ? `title="${detalle.replace(/"/g, '&quot;')}"` : "";
+    return `<span class="badge ${cls}" ${title}>${estado || "sin consultar"}</span>`;
+  }
+
+  function formatearBytes(bytes) {
+    if (bytes === null || bytes === undefined) return "—";
+    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+  }
+
+  function renderizar() {
+    const q = document.getElementById("filtro-texto").value.toLowerCase();
+    const est = document.getElementById("filtro-estado").value;
+    const tbody = document.getElementById("tabla-equipos");
+
+    const filtrados = datosEquipos.filter(e => {
+      if (est && e.estado !== est) return false;
+      const texto = `${e.ip} ${e.hostname || ""} ${e.descripcion || ""} ${e.modelo || ""}`.toLowerCase();
+      return texto.includes(q);
+    });
+
+    document.getElementById("contador").textContent = `${filtrados.length} equipo(s)`;
+
+    tbody.innerHTML = filtrados.map(e => `
+      <tr>
+        <td class="mono"><strong>${e.ip}</strong></td>
+        <td>${e.hostname || "—"}<br><small style="color:var(--muted)">${e.descripcion || ""}</small></td>
+        <td>${e.modelo || "—"}</td>
+        <td class="mono">${e.version || "—"}</td>
+        <td class="mono">${e.objetivo || "—"}</td>
+        <td class="mono">${formatearBytes(e.libre)}</td>
+        <td>${badgeEstado(e.estado, e.detalle)}</td>
+      </tr>
+    `).join("");
+  }
+
+  async function actualizarEstado() {
+    try {
+      const res = await fetch("/api/estado");
+      const data = await res.json();
+      datosEquipos = data.equipos || [];
+      renderizar();
+
+      const t = data.tarea || {};
+      const barra = document.getElementById("barra-tarea");
+      const btnRev = document.getElementById("btn-revisar");
+
+      btnRev.disabled = !!t.activa;
+
+      if (t.activa || t.mensaje) {
+        barra.style.display = "flex";
+        document.getElementById("tarea-msg").textContent = t.mensaje || "Procesando…";
+        document.getElementById("tarea-prog").textContent = t.activa && t.total ? `${t.hechos}/${t.total}` : "";
+      } else {
+        barra.style.display = "none";
+      }
+    } catch (err) {
+      console.error("Error consultando /api/estado:", err);
+    }
+  }
+
+  async function lanzar(ruta) {
+    const r = await postJson(ruta);
+    if (r.status === 409) {
+      alert("Ya hay una tarea en ejecución. Espera a que termine.");
+    }
+    actualizarEstado();
+  }
+
+  actualizarEstado();
+  setInterval(actualizarEstado, 2000);
+</script>
+{% endblock %}

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Firmware Manager</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --border: #e2e8f0;
+      --ok-bg: #dcfce7; --ok-txt: #166534;
+      --warn-bg: #fef3c7; --warn-txt: #92400e;
+      --err-bg: #fee2e2; --err-txt: #991b1b;
+      --neutral-bg: #f1f5f9; --neutral-txt: #475569;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    nav {
+      background: #0f172a; color: #fff; padding: 0.9rem 2rem;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    nav .brand { font-weight: 700; font-size: 1.1rem; letter-spacing: 0.3px; }
+    nav .links { display: flex; gap: 1rem; }
+    nav a {
+      color: #cbd5e1; text-decoration: none; padding: 0.4rem 0.8rem;
+      border-radius: 6px; font-size: 0.95rem; transition: 0.15s;
+    }
+    nav a:hover { background: #1e293b; color: #fff; }
+    nav a.activo { background: var(--primary); color: #fff; font-weight: 600; }
+    main { max-width: 1200px; margin: 1.5rem auto; padding: 0 1.5rem; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 1.25rem; margin-bottom: 1.25rem;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 0.75rem;
+      align-items: center; justify-content: space-between; margin-bottom: 1rem;
+    }
+    .grupo { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+    button, .btn {
+      background: var(--primary); color: #fff; border: none; padding: 0.55rem 1rem;
+      border-radius: 6px; font-size: 0.9rem; font-weight: 600; cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem;
+    }
+    button:hover, .btn:hover { background: var(--primary-hover); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.secundario, .btn.secundario { background: #475569; }
+    button.secundario:hover, .btn.secundario:hover { background: #334155; }
+    button.peligro { background: #dc2626; }
+    button.peligro:hover { background: #b91c1c; }
+    input[type="text"], select {
+      padding: 0.5rem 0.75rem; border: 1px solid var(--border);
+      border-radius: 6px; font-size: 0.9rem; background: #fff;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 0.7rem 0.85rem; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; font-weight: 600; color: var(--muted); font-size: 0.82rem; text-transform: uppercase; }
+    tr:hover td { background: #f8fafc; }
+    .badge {
+      padding: 0.22rem 0.6rem; border-radius: 999px; font-size: 0.78rem;
+      font-weight: 600; display: inline-block;
+    }
+    .b-ok { background: var(--ok-bg); color: var(--ok-txt); }
+    .b-warn { background: var(--warn-bg); color: var(--warn-txt); }
+    .b-err { background: var(--err-bg); color: var(--err-txt); }
+    .b-neutral { background: var(--neutral-bg); color: var(--neutral-txt); }
+    .estado-barra {
+      background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af;
+      padding: 0.7rem 1rem; border-radius: 8px; margin-bottom: 1rem;
+      display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="brand">Firmware Manager</div>
+    <div class="links">
+      <a href="/" class="{{ 'activo' if pagina == 'inventario' else '' }}">Inventario</a>
+      <a href="/actualizar" class="{{ 'activo' if pagina == 'actualizar' else '' }}">Actualizar</a>
+      <a href="/historial" class="{{ 'activo' if pagina == 'historial' else '' }}">Historial</a>
+    </div>
+  </nav>
+
+  <main>
+    {% block contenido %}{% endblock %}
+  </main>
+
+  <script>
+    // Cabecera requerida por @app.before_request en app.py
+    async function postJson(url, body = {}) {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Requested-With": "red_auto"
+        },
+        body: JSON.stringify(body)
+      });
+      return { status: res.status, data: await res.json() };
+    }
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

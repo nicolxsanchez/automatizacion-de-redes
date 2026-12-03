@@ -1,0 +1,5 @@
+ip,descripcion
+10.0.0.40,R4 Cisco 1921
+10.0.0.10,R1 Cisco 1921
+10.0.0.20,R2 Cisco 1921
+10.0.0.30,R3 Cisco 1921

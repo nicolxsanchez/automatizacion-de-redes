@@ -1,0 +1,32 @@
+:root { --fondo:#f4f6f9; --tarjeta:#fff; --texto:#1c2430; --suave:#667085; --borde:#e0e5ec;
+        --azul:#2457d6; --ok:#137a3d; --okbg:#e3f6ea; --warn:#8a5a00; --warnbg:#fff1d6;
+        --err:#b42318; --errbg:#fde7e5; }
+@media (prefers-color-scheme: dark) {
+  :root { --fondo:#12161c; --tarjeta:#1b212a; --texto:#e6e9ef; --suave:#98a2b3; --borde:#2b3340;
+          --azul:#6b93ff; --ok:#6fdc9a; --okbg:#173525; --warn:#f3c76b; --warnbg:#3a2e12;
+          --err:#ff9a90; --errbg:#40201d; }
+}
+* { box-sizing: border-box; }
+body { margin:0; font-family: system-ui, "Segoe UI", Roboto, sans-serif; background:var(--fondo); color:var(--texto); }
+header { display:flex; justify-content:space-between; align-items:center; padding:14px 24px;
+         background:var(--tarjeta); border-bottom:1px solid var(--borde); flex-wrap:wrap; gap:8px; }
+h1 { margin:0; font-size:1.2rem; } h1 span { font-weight:400; color:var(--suave); font-size:.9rem; margin-left:8px; }
+nav a { margin-left:16px; text-decoration:none; color:var(--suave); padding-bottom:4px; }
+nav a.activo { color:var(--azul); border-bottom:2px solid var(--azul); }
+main { padding:20px 24px; max-width:1300px; margin:0 auto; }
+.barra { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px; align-items:center; }
+.acciones, .filtros { display:flex; gap:8px; flex-wrap:wrap; }
+button, .boton { background:var(--azul); color:#fff; border:0; border-radius:8px; padding:9px 14px;
+                 font-size:.9rem; cursor:pointer; text-decoration:none; display:inline-block; }
+button.secundario { background:transparent; color:var(--azul); border:1px solid var(--azul); }
+button:disabled { opacity:.5; cursor:not-allowed; }
+input, select { padding:8px 10px; border:1px solid var(--borde); border-radius:8px; background:var(--tarjeta); color:var(--texto); }
+.tarea { background:var(--warnbg); color:var(--warn); padding:10px 14px; border-radius:8px; }
+.resumen { color:var(--suave); font-size:.9rem; margin:8px 0; }
+.tabla-wrap { overflow-x:auto; background:var(--tarjeta); border:1px solid var(--borde); border-radius:10px; }
+table { border-collapse:collapse; width:100%; font-size:.88rem; }
+th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--borde); white-space:nowrap; }
+td.badge { white-space:normal; font-weight:600; }
+th { color:var(--suave); font-weight:600; font-size:.78rem; text-transform:uppercase; letter-spacing:.03em; }
+td.ok { color:var(--ok); background:var(--okbg); } td.warn { color:var(--warn); background:var(--warnbg); }
+td.err { color:var(--err); background:var(--errbg); }

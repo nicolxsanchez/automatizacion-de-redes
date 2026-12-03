@@ -1,0 +1,34 @@
+# Catálogo de modelos: cómo reconocerlos y a qué versión llevarlos.
+# "detectar" es un texto (regex) que se busca en la salida de "show version".
+# Para soportar un modelo nuevo, solo agrega un bloque aquí (sin tocar código).
+
+modelos:
+  cisco_2950:
+    descripcion: "Switch Cisco Catalyst 2950"
+    device_type: cisco_ios
+    detectar: "WS-C2950"
+    version_objetivo: "12.1(22)EA14"
+    firmware: "c2950-i6k2l2q4-mz.121-22.EA14.bin"
+    md5: "8d3250ee253b81b7fe2762e281773fbc"
+    tamano_bytes: 6500000      # referencia; si el archivo existe se usa su tamaño real
+    subida: scp
+
+  cisco_1921:
+    descripcion: "Router Cisco 1921"
+    device_type: cisco_ios
+    detectar: "CISCO1921"
+    version_objetivo: "15.4(3)M3"
+    firmware: "c1900-universalk9-mz.SPA.154-3.M3.bin"
+    md5: "b6724a9eb51d8b714c7c5d39841a766e"
+    tamano_bytes: 75608148
+    subida: tftp
+
+  fortigate_800c:
+    descripcion: "FortiGate 800C"
+    device_type: fortinet
+    detectar: "FortiGate-800C|FG-800C|FGT_800C"
+    version_objetivo: "5.2.9"
+    firmware: "FGT_800C-v5.2.9-buildXXXX-FORTINET.out"
+    md5: null
+    tamano_bytes: 30000000
+    subida: pendiente          # FortiOS no se actualiza con "copy scp"; se define en un paso posterior

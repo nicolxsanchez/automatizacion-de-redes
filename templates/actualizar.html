@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="card">
+  <div class="toolbar">
+    <h2 style="margin:0;">Actualización de Firmware</h2>
+    <div class="grupo">
+      {% if demo %}
+      <span>Modo de prueba TFTP local</span>
+      {% endif %}
+      <button id="btn-aplicar" class="peligro" disabled{% if not habilitada %} title="Pendiente de configurar la actualización por TFTP"{% endif %}>Actualizar</button>
+    </div>
+  </div>
+
+  {% if habilitada and not demo and imagen_tftp %}
+  <p>Versión destino: <strong>{{ version_tftp }}</strong> · TFTP: <span class="mono">{{ servidor_tftp }}</span></p>
+  {% endif %}
+
+  <div id="barra-progreso" class="estado-barra" style="display:none;">
+    <span id="prog-texto">Procesando…</span>
+  </div>
+
+  <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:40px;"><input type="checkbox" id="sel-todos" onclick="toggleTodos(this)" aria-label="Seleccionar todos los equipos disponibles"></th>
+          <th>IP</th>
+          <th>Modelo</th>
+          <th>Versión Actual</th>
+          <th>Objetivo</th>
+          <th>Estado Inventario</th>
+          {% if habilitada %}<th>Progreso y resultado</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody id="tabla-lote"></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const tbody = document.getElementById("tabla-lote");
+  const selector = document.getElementById("sel-todos");
+  const demo = {{ demo | tojson }};
+  const habilitada = {{ habilitada | tojson }};
+  const ipsAutorizadas = new Set({{ ips_autorizadas | tojson }});
+  const endpoint = demo ? "/api/actualizar/prueba" : "/api/actualizar/real";
+  const operacion = demo ? "Prueba" : "Actualización";
+  const boton = document.getElementById("btn-aplicar");
+  const filas = new Map();
+  let ocupado = false;
+  let actualizarFilas = false;
+  selector.disabled = true;
+
+  function mostrarMensaje(mensaje) {
+    document.getElementById("barra-progreso").style.display = "flex";
+    document.getElementById("prog-texto").textContent = mensaje;
+  }
+
+  function toggleTodos(master) {
+    tbody.querySelectorAll(".chk-ip:enabled").forEach(casilla => {
+      casilla.checked = master.checked;
+    });
+    toggleUno();
+  }
+
+  function toggleUno() {
+    const total = tbody.querySelectorAll(".chk-ip:enabled").length;
+    const elegidos = tbody.querySelectorAll(".chk-ip:enabled:checked").length;
+    boton.disabled = !habilitada || ocupado || elegidos === 0;
+    selector.checked = total > 0 && elegidos === total;
+    selector.indeterminate = elegidos > 0 && elegidos < total;
+  }
+
+  function configurarCasilla(casilla, equipo) {
+    const alDia = Boolean(equipo.objetivo && equipo.version === equipo.objetivo);
+    const motivo = !habilitada ? "Actualización deshabilitada"
+      : !demo && !ipsAutorizadas.has(equipo.ip) ? "Equipo fuera del alcance autorizado"
+      : !demo && alDia ? "Ya tiene la versión destino" : "";
+    casilla.title = motivo;
+    if (motivo) casilla.checked = false;
+    casilla.disabled = ocupado || Boolean(motivo);
+    return !motivo;
+  }
+
+  function agregarEquipo(equipo) {
+    const fila = tbody.insertRow();
+    const casilla = document.createElement("input");
+    casilla.type = "checkbox";
+    casilla.className = "chk-ip";
+    const seleccionable = configurarCasilla(casilla, equipo);
+    casilla.setAttribute("aria-label", "Seleccionar " + equipo.ip);
+    casilla.addEventListener("change", toggleUno);
+    fila.insertCell().append(casilla);
+    for (const valor of [equipo.ip, equipo.modelo, equipo.version, equipo.objetivo, equipo.estado]) {
+      fila.insertCell().textContent = valor || "—";
+    }
+    if (habilitada) filas.set(equipo.ip, { casilla, seleccionable, celdas: fila.cells, resultado: fila.insertCell() });
+  }
+
+  function bloquear(activo) {
+    ocupado = activo;
+    for (const { casilla, seleccionable } of filas.values()) {
+      casilla.disabled = activo || !seleccionable;
+    }
+    selector.disabled = !tbody.querySelector(".chk-ip:enabled");
+    toggleUno();
+  }
+
+  async function seguirActualizacion() {
+    try {
+      const respuesta = await fetch(endpoint, { cache: "no-store" });
+      if (!respuesta.ok) throw new Error();
+      const { activa, resultados } = await respuesta.json();
+      const estados = Object.values(resultados);
+      for (const [ip, { resultado }] of filas) {
+        resultado.textContent = resultados[ip] || "—";
+      }
+      if (estados.length) {
+        const completadas = estados.filter(estado => estado === "Completada").length;
+        const errores = estados.filter(estado => estado.startsWith("Error")).length;
+        const omitidas = estados.filter(estado => estado.startsWith("Omitida")).length;
+        const progreso = `${completadas} de ${estados.length} completadas`;
+        mostrarMensaje(activa ? `${operacion} en curso · ${progreso}`
+          : `${operacion} finalizada · ${progreso} · ${omitidas} omitidas · ${errores} con error`);
+      }
+      if (activa) {
+        actualizarFilas = true;
+        bloquear(true);
+        setTimeout(seguirActualizacion, 1000);
+      } else {
+        if (actualizarFilas && !demo) {
+          const inventario = await fetch("/api/estado", { cache: "no-store" });
+          if (!inventario.ok) throw new Error();
+          const { equipos } = await inventario.json();
+          for (const equipo of equipos) {
+            const fila = filas.get(equipo.ip);
+            if (!fila) continue;
+            fila.seleccionable = configurarCasilla(fila.casilla, equipo);
+            fila.celdas[2].textContent = equipo.modelo || "—";
+            fila.celdas[3].textContent = equipo.version || "—";
+            fila.celdas[4].textContent = equipo.objetivo || "—";
+            fila.celdas[5].textContent = equipo.estado || "—";
+          }
+        }
+        actualizarFilas = false;
+        bloquear(false);
+      }
+    } catch {
+      mostrarMensaje("No se pudo consultar el progreso. Recarga la página para ver el estado.");
+    }
+  }
+
+  async function actualizar() {
+    if (!habilitada || ocupado) return;
+    const ips = Array.from(filas).filter(([, fila]) => fila.seleccionable && fila.casilla.checked).map(([ip]) => ip);
+    if (!ips.length) return;
+    const mensaje = demo
+      ? `¿Ejecutar una actualización de prueba para ${ips.length} equipo(s)?`
+      : `¿Actualizar el firmware y reiniciar los equipos seleccionados? ${ips.join(", ")}`;
+    if (!confirm(mensaje)) return;
+    bloquear(true);
+    try {
+      const respuesta = await postJson(endpoint, { ips, confirmada: true });
+      if (respuesta.status === 202 || respuesta.data.en_curso) {
+        actualizarFilas = true;
+        mostrarMensaje("Consultando el progreso…");
+        await seguirActualizacion();
+      } else {
+        mostrarMensaje(respuesta.data.error || "No se pudo iniciar la actualización.");
+        bloquear(false);
+      }
+    } catch {
+      mostrarMensaje("No se pudo confirmar el inicio de la actualización. Recarga para consultar su estado.");
+    }
+  }
+
+  async function cargarEquipos() {
+    try {
+      const respuesta = await fetch("/api/estado");
+      if (!respuesta.ok) throw new Error("No se pudo cargar el inventario");
+      const { equipos } = await respuesta.json();
+      equipos.forEach(agregarEquipo);
+      selector.disabled = !tbody.querySelector(".chk-ip:enabled");
+      if (!equipos.length) mostrarMensaje("El inventario está vacío.");
+      if (habilitada) await seguirActualizacion();
+    } catch (error) {
+      mostrarMensaje("No se pudo cargar el inventario. Vuelve a cargar la página para reintentar.");
+    }
+  }
+
+  boton.addEventListener("click", actualizar);
+  cargarEquipos();
+</script>
+{% endblock %}
