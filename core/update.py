@@ -4,13 +4,11 @@ from ipaddress import IPv4Address
 import re
 import socket
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 
 from netmiko import ConnectHandler
 
 from . import ajustes, checks, discovery, historial
-from . import ssh_legacy  # noqa: F401
 
 CARPETA_BACKUPS = ajustes.DATOS / "backups"
 CARPETA_BACKUPS.mkdir(exist_ok=True)
@@ -158,16 +156,6 @@ def simular_equipo(ip, catalogo):
     }
 
 
-def simular_lote(ips, catalogo):
-    """Ejecuta el dry-run sobre una lista de IPs."""
-    resultados = []
-    with ThreadPoolExecutor(max_workers=ajustes.HILOS) as ex:
-        futuros = {ex.submit(simular_equipo, ip, catalogo): ip for ip in ips}
-        for f in as_completed(futuros):
-            resultados.append(f.result())
-    return resultados
-
-
 # ---------- 2. Ejecución real con Prechecks, TFTP, Postchecks y Rollback ----------
 def actualizar_equipo(ip, catalogo, al_progreso=None):
     """Ejecuta el ciclo completo de actualización sobre un equipo."""
@@ -308,16 +296,3 @@ def actualizar_equipo(ip, catalogo, al_progreso=None):
         version_antes=version_antes, version_despues=version_despues
     )
     return {"ip": ip, "ok": True, "estado": "ok", "detalle": detalle_ok, "equipo": post_info}
-
-
-def actualizar_lote(ips, catalogo, al_progreso=None, al_terminar=None):
-    """Actualiza varios equipos en paralelo reportando progreso por equipo."""
-    resultados = []
-    with ThreadPoolExecutor(max_workers=ajustes.HILOS) as ex:
-        futuros = {ex.submit(actualizar_equipo, ip, catalogo, al_progreso): ip for ip in ips}
-        for f in as_completed(futuros):
-            res = f.result()
-            resultados.append(res)
-            if al_terminar:
-                al_terminar(res)
-    return resultados

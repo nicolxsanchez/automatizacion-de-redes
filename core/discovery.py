@@ -28,8 +28,7 @@ def leer_inventario():
             except ValueError:
                 continue
             equipos.append({"ip": ip,
-                            "descripcion": (fila.get("descripcion") or "").strip(),
-                            "origen": "csv"})
+                            "descripcion": (fila.get("descripcion") or "").strip()})
     return equipos
 
 

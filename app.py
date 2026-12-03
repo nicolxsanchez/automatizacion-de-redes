@@ -24,7 +24,10 @@ actualizaciones = {modo: {"activa": False, "resultados": {}} for modo in ("prueb
 def cargar_estado():
     if ARCHIVO_ESTADO.exists():
         try:
-            equipos.update(json.loads(ARCHIVO_ESTADO.read_text(encoding="utf-8")))
+            guardados = json.loads(ARCHIVO_ESTADO.read_text(encoding="utf-8"))
+            for equipo in guardados.values():
+                equipo.pop("origen", None)
+            equipos.update(guardados)
         except ValueError:
             pass
 
@@ -42,7 +45,7 @@ def sincronizar_inventario():
             del equipos[ip]
         for ip, e in del_csv.items():
             actual = equipos.get(ip, {"estado": "sin consultar"})
-            equipos[ip] = {**actual, "ip": ip, "descripcion": e["descripcion"], "origen": "csv"}
+            equipos[ip] = {**actual, "ip": ip, "descripcion": e["descripcion"]}
 
 
 # ---------- tareas en segundo plano ----------
@@ -50,8 +53,7 @@ def _al_terminar_equipo(res):
     ip = res["ip"]
     with _candado:
         previo = equipos.get(ip, {})
-        equipos[ip] = {**res, "descripcion": previo.get("descripcion", ""),
-                       "origen": previo.get("origen", "csv")}
+        equipos[ip] = {**res, "descripcion": previo.get("descripcion", "")}
         tarea["hechos"] += 1
         tarea["mensaje"] = f"Revisados {tarea['hechos']} de {tarea['total']}"
     if res["estado"] in ("al día", "actualizar"):

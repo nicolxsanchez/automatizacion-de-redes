@@ -6,21 +6,14 @@ from genie.libs.parser.ios.show_cdp import ShowCdpNeighbors
 from genie.testbed import load
 
 from . import ajustes
-from . import ssh_legacy  # noqa: F401 (habilita algoritmos antiguos para equipos legacy)
 
 
-def _crear_dispositivo_pyats(ip, hostname="equipo_objetivo", device_type="cisco_ios"):
-    """Construye un dispositivo pyATS en memoria sin necesitar un testbed.yaml estático."""
-    os_map = {
-        "cisco_ios": "ios",
-        "fortinet": "generic",
-    }
-    os_name = os_map.get(device_type, "ios")
-
+def _crear_dispositivo_pyats(ip, hostname="equipo_objetivo"):
+    """Construye un dispositivo Cisco IOS en memoria, sin un testbed.yaml estático."""
     testbed_dict = {
         "devices": {
             hostname: {
-                "os": os_name,
+                "os": "ios",
                 "type": "router" if "1921" in hostname else "switch",
                 "credentials": {
                     "default": {
@@ -44,15 +37,14 @@ def _crear_dispositivo_pyats(ip, hostname="equipo_objetivo", device_type="cisco_
             }
         }
     }
-    if device_type == "cisco_ios":
-        testbed_dict["devices"][hostname]["connections"]["cli"]["command"] = join([
-            "ssh",
-            "-oKexAlgorithms=+diffie-hellman-group14-sha1",
-            "-oHostKeyAlgorithms=+ssh-rsa",
-            "-oCiphers=+aes128-cbc",
-            "-l", ajustes.USUARIO,
-            str(ip_address(ip)),
-        ])
+    testbed_dict["devices"][hostname]["connections"]["cli"]["command"] = join([
+        "ssh",
+        "-oKexAlgorithms=+diffie-hellman-group14-sha1",
+        "-oHostKeyAlgorithms=+ssh-rsa",
+        "-oCiphers=+aes128-cbc",
+        "-l", ajustes.USUARIO,
+        str(ip_address(ip)),
+    ])
     tb = load(testbed_dict)
     return tb.devices[hostname]
 
@@ -69,7 +61,7 @@ def capturar_estado(ip, hostname="equipo_objetivo", device_type="cisco_ios"):
             "rutas": [],
         }
 
-    dev = _crear_dispositivo_pyats(ip, hostname or ip.replace(".", "_"), device_type)
+    dev = _crear_dispositivo_pyats(ip, hostname or ip.replace(".", "_"))
     estado = {
         "ok": False,
         "omitido": False,
