@@ -1,0 +1,3 @@
+Estoy en camino de aprobar la asignatura automatizacion de IT
+Estoy empezando a entender Git!
+Este texto se agrego originalmente en la rama de feature
